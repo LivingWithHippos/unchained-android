@@ -858,11 +858,14 @@ constructor(
             val oldKodiDevices = kodiDeviceRepository.getDevices()
 
             var migratedCounter = 0
+            var defaultAssigned = remoteDeviceRepository.getDevicesAndServices().keys.any { it.isDefault }
 
             if (oldKodiDevices.isNotEmpty()) {
                 for (kodi in oldKodiDevices) {
                     // since we delete them and the user won't be able to create new ones
                     // we don't need to check if they already are in the RemoteDevice table
+                    val markDefault = kodi.isDefault && !defaultAssigned
+                    if (markDefault) defaultAssigned = true
 
                     val newDevice =
                         RemoteDevice(
@@ -870,7 +873,7 @@ constructor(
                             id = 0,
                             name = kodi.name,
                             address = kodi.address,
-                            isDefault = false,
+                            isDefault = markDefault,
                         )
 
                     val insertedRow = remoteDeviceRepository.insertDevice(newDevice)
@@ -890,6 +893,7 @@ constructor(
                             username = kodi.username,
                             password = kodi.password,
                             type = RemoteServiceType.KODI.value,
+                            isDefault = markDefault,
                         )
 
                     remoteDeviceRepository.insertService(newService)
